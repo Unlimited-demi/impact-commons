@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(uuid())
+  name        String
+  email       String       @unique
+  role        Role         @default(CITIZEN) // CITIZEN, PROVIDER, FUNDER
+  createdAt   DateTime     @default(now())
+  serviceLogs ServiceLog[]
+  payments    Payment[]
+  nftProofs   NFTProof[]
+}
+
+model ServiceLog {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  serviceType   String
+  description   String?
+  timestamp     DateTime      @default(now())
+  nftProof      NFTProof?
+  payment       Payment?
+  paymentStatus PaymentStatus @default(UNPAID)
+}
+
+model Payment {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+  serviceLogId String?    @unique
+  serviceLog   ServiceLog? @relation(fields: [serviceLogId], references: [id])
+  amount       Float
+  currency     String
+  txHash       String     @unique
+  createdAt    DateTime   @default(now())
+}
+
+model NFTProof {
+  id           String     @id @default(uuid())
+  serviceLogId String     @unique
+  serviceLog   ServiceLog @relation(fields: [serviceLogId], references: [id])
+  tokenId      String
+  metadataUri  String
+  mintedAt     DateTime   @default(now())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  CITIZEN
+  PROVIDER
+  FUNDER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
